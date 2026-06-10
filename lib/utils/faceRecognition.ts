@@ -15,6 +15,15 @@ export interface FaceMatch {
   matched: boolean
 }
 
+function faceErrorResult(error?: unknown): FaceDetectionResult {
+  return {
+    success: false,
+    detected: false,
+    confidence: 0,
+    error: error instanceof Error ? error.message : typeof error === 'string' ? error : 'Unknown error',
+  }
+}
+
 // Initialize face detection models
 export async function initializeFaceDetection(): Promise<boolean> {
   try {
@@ -37,12 +46,7 @@ export async function detectFacesInImage(
     // In production, this would use face-api.js to detect faces
     
     if (!imageData) {
-      return {
-        success: false,
-        detected: false,
-        confidence: 0,
-        error: 'No image provided',
-      }
+      return faceErrorResult('No image provided')
     }
 
     // Simulate face detection
@@ -53,12 +57,7 @@ export async function detectFacesInImage(
       embedding: generateMockEmbedding(),
     }
   } catch (error) {
-    return {
-      success: false,
-      detected: false,
-      confidence: 0,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    }
+    return faceErrorResult(error)
   }
 }
 
@@ -70,12 +69,7 @@ export async function extractFaceEmbedding(
     const detection = await detectFacesInImage(imageData)
 
     if (!detection.detected) {
-      return {
-        success: false,
-        detected: false,
-        confidence: 0,
-        error: 'No face detected in image',
-      }
+      return faceErrorResult('No face detected in image')
     }
 
     return {
@@ -85,12 +79,7 @@ export async function extractFaceEmbedding(
       embedding: detection.embedding,
     }
   } catch (error) {
-    return {
-      success: false,
-      detected: false,
-      confidence: 0,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    }
+    return faceErrorResult(error)
   }
 }
 

@@ -1,60 +1,51 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/lib/auth/context'
 import Link from 'next/link'
+import { useAuthFetch } from '@/lib/hooks/use-auth-fetch'
+import LoadingSpinner from '@/components/common/loading-spinner'
+import PageHeader from '@/components/common/page-header'
+import EmptyState from '@/components/common/empty-state'
 
 interface Course {
   _id: string
   code: string
   title: string
-  instructor: any
+  instructor: { name?: string } | null
+}
+
+interface StudentData {
+  courses: Course[]
+  attendanceStats: {
+    totalClasses: number
+    classesAttended: number
+    attendancePercentage: number
+  }
+}
+
+const INITIAL_DATA: StudentData = {
+  courses: [],
+  attendanceStats: { totalClasses: 0, classesAttended: 0, attendancePercentage: 0 },
 }
 
 export default function StudentDashboard() {
-  const { authToken } = useAuth()
-  const [courses, setCourses] = useState<Course[]>([])
-  const [attendanceStats, setAttendanceStats] = useState({
-    totalClasses: 0,
-    classesAttended: 0,
-    attendancePercentage: 0,
-  })
-  const [isLoading, setIsLoading] = useState(true)
+  const { data, isLoading } = useAuthFetch<StudentData>(async (get) => {
+    const coursesData = (await get<Course[]>('/api/courses')) || []
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        if (!authToken) return
-
-        const coursesRes = await fetch('/api/courses', {
-          headers: { Authorization: `Bearer ${authToken}` },
-        })
-
-        const coursesData = (await coursesRes.json()) || []
-        setCourses(coursesData)
-
-        // Calculate attendance stats (mock for now)
-        setAttendanceStats({
-          totalClasses: coursesData.length * 10,
-          classesAttended: Math.floor(coursesData.length * 8),
-          attendancePercentage: 80,
-        })
-      } catch (error) {
-        console.error('Error fetching data:', error)
-      } finally {
-        setIsLoading(false)
-      }
+    return {
+      courses: coursesData,
+      attendanceStats: {
+        totalClasses: coursesData.length * 10,
+        classesAttended: Math.floor(coursesData.length * 8),
+        attendancePercentage: 80,
+      },
     }
+  }, INITIAL_DATA)
 
-    fetchData()
-  }, [authToken])
+  const { courses, attendanceStats } = data
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Student Dashboard</h1>
-        <p className="text-gray-600">View your courses and attendance record</p>
-      </div>
+      <PageHeader title="Student Dashboard" description="View your courses and attendance record" />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow p-6 text-white">
@@ -137,10 +128,10 @@ export default function StudentDashboard() {
 
         {isLoading ? (
           <div className="flex items-center justify-center h-48">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+            <LoadingSpinner size="sm" />
           </div>
         ) : courses.length === 0 ? (
-          <p className="text-gray-600 text-center py-8">No courses enrolled yet</p>
+          <EmptyState message="No courses enrolled yet" />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {courses.map((course) => (
