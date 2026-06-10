@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyToken } from './lib/auth/jwt'
 
-const protectedRoutes = ['/dashboard', '/api/students', '/api/teachers', '/api/courses', '/api/attendance']
+const protectedPageRoutes = ['/dashboard']
 const publicRoutes = ['/auth/login', '/auth/register', '/']
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
-  const token = request.cookies.get('authToken')?.value
+  const token = request.cookies.get('authToken')?.value ||
+    request.headers.get('authorization')?.split(' ')[1]
 
-  // Check if the route is protected
-  const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route))
+  const isProtectedPage = protectedPageRoutes.some((route) => pathname.startsWith(route))
   const isPublicRoute = publicRoutes.some((route) => pathname === route || pathname.startsWith(route))
 
-  // Allow public routes without token
   if (isPublicRoute) {
     if (token && (pathname === '/auth/login' || pathname === '/auth/register')) {
       return NextResponse.redirect(new URL('/dashboard', request.url))
@@ -20,8 +18,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // Protect routes that require authentication
-  if (isProtectedRoute && !token) {
+  if (isProtectedPage && !token) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }
 

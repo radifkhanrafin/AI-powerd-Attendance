@@ -34,23 +34,28 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    console.log("Student Signup API hit");
+    const token = request.headers.get("authorization")?.split(" ")[1];
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const decoded = verifyAccessToken(token);
+    if (!decoded || decoded.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     const body = await request.json();
-    console.log("BODY:", body);
 
-    // ✅ Validate only frontend fields
-    // const validation = createStudentSchema.safeParse(body)
-
-    // if (!validation.success) {
-    //   return NextResponse.json(
-    //     {
-    //       error: 'Invalid input',
-    //       details: validation.error.errors,
-    //     },
-    //     { status: 400 }
-    //   )
-    // }
+    const validation = createStudentSchema.safeParse(body);
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          error: "Invalid input",
+          details: validation.error.errors,
+        },
+        { status: 400 },
+      );
+    }
 
     await connectDB();
 
