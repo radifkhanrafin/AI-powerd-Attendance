@@ -30,14 +30,19 @@ export default function StudentDashboard() {
           headers: { Authorization: `Bearer ${authToken}` },
         })
 
-        const coursesData = (await coursesRes.json()) || []
-        setCourses(coursesData)
+        if (!coursesRes.ok) {
+          console.error('Failed to fetch courses:', coursesRes.status)
+        }
+
+        const coursesData = coursesRes.ok ? (await coursesRes.json()) || [] : []
+        const validCourses = Array.isArray(coursesData) ? coursesData : []
+        setCourses(validCourses)
 
         // Calculate attendance stats (mock for now)
         setAttendanceStats({
-          totalClasses: coursesData.length * 10,
-          classesAttended: Math.floor(coursesData.length * 8),
-          attendancePercentage: 80,
+          totalClasses: validCourses.length * 10,
+          classesAttended: Math.floor(validCourses.length * 8),
+          attendancePercentage: validCourses.length > 0 ? 80 : 0,
         })
       } catch (error) {
         console.error('Error fetching data:', error)

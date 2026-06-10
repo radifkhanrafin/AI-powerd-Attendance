@@ -41,16 +41,25 @@ export default function AdminDashboard() {
           }),
         ])
 
-        const students = (await studentsRes.json()) || []
-        const teachers = (await teachersRes.json()) || []
-        const courses = (await coursesRes.json()) || []
-        const sessions = (await attendanceRes.json()) || []
+        const students = studentsRes.ok ? (await studentsRes.json()) || [] : []
+        const teachers = teachersRes.ok ? (await teachersRes.json()) || [] : []
+        const courses = coursesRes.ok ? (await coursesRes.json()) || [] : []
+        const sessions = attendanceRes.ok ? (await attendanceRes.json()) || [] : []
+
+        if (!studentsRes.ok || !teachersRes.ok || !coursesRes.ok || !attendanceRes.ok) {
+          console.error('One or more dashboard API calls failed:', {
+            students: studentsRes.status,
+            teachers: teachersRes.status,
+            courses: coursesRes.status,
+            attendance: attendanceRes.status,
+          })
+        }
 
         setStats({
-          totalStudents: students.length,
-          totalTeachers: teachers.length,
-          totalCourses: courses.length,
-          totalSessions: sessions.length,
+          totalStudents: Array.isArray(students) ? students.length : 0,
+          totalTeachers: Array.isArray(teachers) ? teachers.length : 0,
+          totalCourses: Array.isArray(courses) ? courses.length : 0,
+          totalSessions: Array.isArray(sessions) ? sessions.length : 0,
         })
       } catch (error) {
         console.error('Error fetching stats:', error)

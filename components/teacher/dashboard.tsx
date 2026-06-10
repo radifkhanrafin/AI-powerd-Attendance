@@ -39,11 +39,18 @@ export default function TeacherDashboard() {
           }),
         ])
 
-        const coursesData = (await coursesRes.json()) || []
-        const sessionsData = (await sessionsRes.json()) || []
+        if (!coursesRes.ok || !sessionsRes.ok) {
+          console.error('Dashboard API calls failed:', {
+            courses: coursesRes.status,
+            sessions: sessionsRes.status,
+          })
+        }
 
-        setCourses(coursesData)
-        setSessions(sessionsData.slice(0, 5))
+        const coursesData = coursesRes.ok ? (await coursesRes.json()) || [] : []
+        const sessionsData = sessionsRes.ok ? (await sessionsRes.json()) || [] : []
+
+        setCourses(Array.isArray(coursesData) ? coursesData : [])
+        setSessions(Array.isArray(sessionsData) ? sessionsData.slice(0, 5) : [])
       } catch (error) {
         console.error('Error fetching data:', error)
       } finally {

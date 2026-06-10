@@ -17,6 +17,6 @@ export async function comparePasswords(password: string, hashedPassword: string)
     return await bcryptjs.compare(password, hashedPassword);
   } catch (error) {
     console.error('[v0] Error comparing passwords:', error);
-    return false;
+    throw error;
   }
 }

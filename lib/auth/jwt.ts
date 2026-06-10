@@ -31,15 +31,20 @@ export function verifyAccessToken(token: string): JWTPayload | null {
     const decoded = jwt.verify(token, JWT_SECRET) as JWTPayload;
     return decoded;
   } catch (error) {
+    console.warn('[jwt] Access token verification failed:', (error as Error).message);
     return null;
   }
 }
+
+// Alias for backward compatibility
+export const verifyToken = verifyAccessToken;
 
 export function verifyRefreshToken(token: string): { userId: string } | null {
   try {
     const decoded = jwt.verify(token, JWT_REFRESH_SECRET) as { userId: string };
     return decoded;
   } catch (error) {
+    console.warn('[jwt] Refresh token verification failed:', (error as Error).message);
     return null;
   }
 }
@@ -49,6 +54,7 @@ export function decodeToken(token: string): JWTPayload | null {
     const decoded = jwt.decode(token) as JWTPayload;
     return decoded;
   } catch (error) {
+    console.warn('[jwt] Token decode failed:', (error as Error).message);
     return null;
   }
 }
