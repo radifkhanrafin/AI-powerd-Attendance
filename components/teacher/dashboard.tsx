@@ -1,14 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/lib/auth/context'
 import Link from 'next/link'
+import { useAuthFetch } from '@/lib/hooks/use-auth-fetch'
+import LoadingSpinner from '@/components/common/loading-spinner'
+import PageHeader from '@/components/common/page-header'
+import EmptyState from '@/components/common/empty-state'
 
 interface Course {
   _id: string
   code: string
   title: string
-  students: any[]
+  students: unknown[]
 }
 
 interface AttendanceSession {
@@ -16,50 +18,34 @@ interface AttendanceSession {
   sessionName: string
   date: string
   status: string
-  course: any
+  course: unknown
 }
 
+interface TeacherData {
+  courses: Course[]
+  sessions: AttendanceSession[]
+}
+
+const INITIAL_DATA: TeacherData = { courses: [], sessions: [] }
+
 export default function TeacherDashboard() {
-  const { authToken } = useAuth()
-  const [courses, setCourses] = useState<Course[]>([])
-  const [sessions, setSessions] = useState<AttendanceSession[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const { data, isLoading } = useAuthFetch<TeacherData>(async (get) => {
+    const [coursesData, sessionsData] = await Promise.all([
+      get<Course[]>('/api/courses'),
+      get<AttendanceSession[]>('/api/attendance'),
+    ])
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        if (!authToken) return
-
-        const [coursesRes, sessionsRes] = await Promise.all([
-          fetch('/api/courses', {
-            headers: { Authorization: `Bearer ${authToken}` },
-          }),
-          fetch('/api/attendance', {
-            headers: { Authorization: `Bearer ${authToken}` },
-          }),
-        ])
-
-        const coursesData = (await coursesRes.json()) || []
-        const sessionsData = (await sessionsRes.json()) || []
-
-        setCourses(coursesData)
-        setSessions(sessionsData.slice(0, 5))
-      } catch (error) {
-        console.error('Error fetching data:', error)
-      } finally {
-        setIsLoading(false)
-      }
+    return {
+      courses: coursesData || [],
+      sessions: (sessionsData || []).slice(0, 5),
     }
+  }, INITIAL_DATA)
 
-    fetchData()
-  }, [authToken])
+  const { courses, sessions } = data
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Teacher Dashboard</h1>
-        <p className="text-gray-600">Manage your courses and attendance</p>
-      </div>
+      <PageHeader title="Teacher Dashboard" description="Manage your courses and attendance" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
@@ -76,10 +62,10 @@ export default function TeacherDashboard() {
 
             {isLoading ? (
               <div className="flex items-center justify-center h-48">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                <LoadingSpinner size="sm" />
               </div>
             ) : courses.length === 0 ? (
-              <p className="text-gray-600 text-center py-8">No courses assigned yet</p>
+              <EmptyState message="No courses assigned yet" />
             ) : (
               <div className="space-y-3">
                 {courses.map((course) => (
@@ -113,10 +99,10 @@ export default function TeacherDashboard() {
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Sessions</h3>
           {isLoading ? (
             <div className="flex items-center justify-center h-48">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+              <LoadingSpinner size="sm" />
             </div>
           ) : sessions.length === 0 ? (
-            <p className="text-gray-600 text-center py-8">No sessions yet</p>
+            <EmptyState message="No sessions yet" />
           ) : (
             <div className="space-y-3">
               {sessions.map((session) => (

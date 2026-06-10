@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useAuth } from '@/lib/auth/context'
 import Link from 'next/link'
+import { useAuthFetch } from '@/lib/hooks/use-auth-fetch'
+import LoadingSpinner from '@/components/common/loading-spinner'
+import PageHeader from '@/components/common/page-header'
 
 interface Stats {
   totalStudents: number
@@ -11,56 +12,29 @@ interface Stats {
   totalSessions: number
 }
 
+const INITIAL_STATS: Stats = {
+  totalStudents: 0,
+  totalTeachers: 0,
+  totalCourses: 0,
+  totalSessions: 0,
+}
+
 export default function AdminDashboard() {
-  const { authToken } = useAuth()
-  const [stats, setStats] = useState<Stats>({
-    totalStudents: 0,
-    totalTeachers: 0,
-    totalCourses: 0,
-    totalSessions: 0,
-  })
-  const [isLoading, setIsLoading] = useState(true)
+  const { data: stats, isLoading } = useAuthFetch<Stats>(async (get) => {
+    const [students, teachers, courses, sessions] = await Promise.all([
+      get<unknown[]>('/api/students'),
+      get<unknown[]>('/api/teachers'),
+      get<unknown[]>('/api/courses'),
+      get<unknown[]>('/api/attendance'),
+    ])
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        if (!authToken) return
-
-        const [studentsRes, teachersRes, coursesRes, attendanceRes] = await Promise.all([
-          fetch('/api/students', {
-            headers: { Authorization: `Bearer ${authToken}` },
-          }),
-          fetch('/api/teachers', {
-            headers: { Authorization: `Bearer ${authToken}` },
-          }),
-          fetch('/api/courses', {
-            headers: { Authorization: `Bearer ${authToken}` },
-          }),
-          fetch('/api/attendance', {
-            headers: { Authorization: `Bearer ${authToken}` },
-          }),
-        ])
-
-        const students = (await studentsRes.json()) || []
-        const teachers = (await teachersRes.json()) || []
-        const courses = (await coursesRes.json()) || []
-        const sessions = (await attendanceRes.json()) || []
-
-        setStats({
-          totalStudents: students.length,
-          totalTeachers: teachers.length,
-          totalCourses: courses.length,
-          totalSessions: sessions.length,
-        })
-      } catch (error) {
-        console.error('Error fetching stats:', error)
-      } finally {
-        setIsLoading(false)
-      }
+    return {
+      totalStudents: (students || []).length,
+      totalTeachers: (teachers || []).length,
+      totalCourses: (courses || []).length,
+      totalSessions: (sessions || []).length,
     }
-
-    fetchStats()
-  }, [authToken])
+  }, INITIAL_STATS)
 
   const statCards = [
     { label: 'Total Students', value: stats.totalStudents, color: 'bg-blue-500' },
@@ -71,10 +45,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Admin Dashboard</h1>
-        <p className="text-gray-600">Overview of your attendance system</p>
-      </div>
+      <PageHeader title="Admin Dashboard" description="Overview of your attendance system" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((card) => (
