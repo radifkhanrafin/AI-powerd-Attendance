@@ -68,6 +68,10 @@ export async function authMiddleware(request: AuthRequest) {
         return null;
       } catch (error) {
         console.error('[v0] Error refreshing token:', error);
+        return NextResponse.json(
+          { error: 'Authentication service error' },
+          { status: 500 }
+        );
       }
     }
   }

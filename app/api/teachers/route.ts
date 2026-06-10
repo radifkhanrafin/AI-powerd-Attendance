@@ -7,15 +7,15 @@ import { createTeacherSchema } from "@/lib/utils/validation";
 
 export async function GET(request: NextRequest) {
   try {
-    // const token = request.headers.get("authorization")?.split(" ")[1];
-    // if (!token) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
+    const token = request.headers.get("authorization")?.split(" ")[1];
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-    // const decoded = verifyAccessToken(token);
-    // if (!decoded || decoded.role !== "admin") {
-    //   return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    // }
+    const decoded = verifyAccessToken(token);
+    if (!decoded || decoded.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     await connectDB();
     const teachers = await TeacherModel.find()
@@ -33,29 +33,18 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  console.log("Teacher Signup API hit");
-
   try {
     const body = await request.json();
 
-    console.log("BODY:", body);
-
-    // ✅ Validate only frontend fields
-    // const validation = createTeacherSchema.safeParse(body);
-    // console.log("validation:", validation);
-    // if (!validation.success) {
-    //   return NextResponse.json(
-    //     {
-    //       error: "Invalid input",
-    //       details: validation.error.errors,
-    //     },
-    //     { status: 400 },
-    //   );
-    // }
+    if (!body.email || !body.password || !body.fullName || !body.department) {
+      return NextResponse.json(
+        { error: "Missing required fields: email, password, fullName, and department are required" },
+        { status: 400 },
+      );
+    }
 
     await connectDB();
 
-    // Check existing user
     const existingUser = await UserModel.findOne({ email: body.email });
 
     if (existingUser) {
@@ -65,7 +54,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create User
     const hashedPassword = await hashPassword(body.password);
 
     const user = await UserModel.create({
@@ -75,14 +63,20 @@ export async function POST(request: NextRequest) {
       role: "teacher",
     });
 
-    // Create Teacher (backend generated fields)
-    const teacher = await TeacherModel.create({
-      userId: user._id,
-      department: body.department,
-      specialization: body.specialization || "",
-      courses: [],
-      employeeId: `EMP-${Date.now()}`,
-    });
+    let teacher;
+    try {
+      teacher = await TeacherModel.create({
+        userId: user._id,
+        department: body.department,
+        specialization: body.specialization || "",
+        courses: [],
+        employeeId: `EMP-${Date.now()}`,
+      });
+    } catch (profileError) {
+      // Roll back user creation to avoid orphaned records
+      await UserModel.findByIdAndDelete(user._id);
+      throw profileError;
+    }
 
     return NextResponse.json(
       {
@@ -97,7 +91,7 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    console.error("ERROR:", error);
+    console.error("Error creating teacher:", error);
 
     return NextResponse.json(
       { error: "Failed to create teacher" },

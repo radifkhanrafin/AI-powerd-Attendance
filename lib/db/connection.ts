@@ -7,8 +7,7 @@ export async function connectDB(): Promise<Connection> {
     return cachedConnection;
   }
 
-  const mongoUri ="mongodb+srv://mdmahfuzhossain278_db_user:QoJistbxFGJELggL@attendencesystemai.gmxijmw.mongodb.net/?appName=attendencesystemAI";
-  // const mongoUri = process.env.MONGODB_URI;
+  const mongoUri = process.env.MONGODB_URI;
 
   if (!mongoUri) {
     throw new Error("MONGODB_URI environment variable is not defined");

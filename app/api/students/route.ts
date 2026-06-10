@@ -34,27 +34,17 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    console.log("Student Signup API hit");
-
     const body = await request.json();
-    console.log("BODY:", body);
 
-    // ✅ Validate only frontend fields
-    // const validation = createStudentSchema.safeParse(body)
-
-    // if (!validation.success) {
-    //   return NextResponse.json(
-    //     {
-    //       error: 'Invalid input',
-    //       details: validation.error.errors,
-    //     },
-    //     { status: 400 }
-    //   )
-    // }
+    if (!body.email || !body.password || !body.fullName || !body.department) {
+      return NextResponse.json(
+        { error: "Missing required fields: email, password, fullName, and department are required" },
+        { status: 400 },
+      );
+    }
 
     await connectDB();
 
-    // ❌ check duplicate user
     const existingUser = await UserModel.findOne({ email: body.email });
 
     if (existingUser) {
@@ -64,7 +54,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ✅ create user (backend responsibility)
     const hashedPassword = await hashPassword(body.password);
 
     const user = await UserModel.create({
@@ -74,25 +63,25 @@ export async function POST(request: NextRequest) {
       role: "student",
     });
 
-    const student = await StudentModel.create({
-      userId: user._id,
+    try {
+      await StudentModel.create({
+        userId: user._id,
+        rollNumber: body.registrationNumber || `STU-${Date.now()}`,
+        department: body.department,
+        semester: body.semester || 1,
+        courses: [],
+        faceEmbeddings: [],
+        attendancePercentage: 0,
+      });
+    } catch (profileError) {
+      // Roll back user creation to avoid orphaned records
+      await UserModel.findByIdAndDelete(user._id);
+      throw profileError;
+    }
 
-      rollNumber: body.registrationNumber, // ✅ FIX mapping
-
-      department: body.department,
-
-      semester: body.semester || 1, // ✅ default value
-
-      courses: [],
-
-      faceEmbeddings: [],
-
-      attendancePercentage: 0,
-    });
     return NextResponse.json(
       {
         message: "Student created successfully",
-       
       },
       { status: 201 },
     );

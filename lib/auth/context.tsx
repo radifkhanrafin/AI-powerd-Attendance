@@ -116,15 +116,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // =========================
   async function logout() {
     try {
-      await fetch('/api/auth/logout', {
+      const res = await fetch('/api/auth/logout', {
         method: 'POST',
       })
 
+      if (!res.ok) {
+        console.error('Logout API returned status:', res.status)
+      }
+    } catch (err) {
+      console.error('Logout error:', err)
+    } finally {
       setUser(null)
       setAccessToken(null)
       localStorage.removeItem('accessToken')
-    } catch (err) {
-      console.error('Logout error:', err)
     }
   }
 

@@ -24,7 +24,7 @@ export async function initializeFaceDetection(): Promise<boolean> {
     return true
   } catch (error) {
     console.error('Error initializing face detection:', error)
-    return false
+    throw error
   }
 }
 
@@ -102,6 +102,7 @@ export function compareFaceEmbeddings(
 ): number {
   // Euclidean distance-based similarity
   if (embedding1.length !== embedding2.length) {
+    console.warn(`Embedding dimension mismatch: ${embedding1.length} vs ${embedding2.length}`)
     return 0
   }
 
@@ -147,14 +148,17 @@ export async function captureFromWebcam(
     canvas.height = videoElement.videoHeight
 
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Could not get canvas context')
+    if (!ctx) {
+      console.error('Error capturing from webcam: could not get canvas context')
+      return null
+    }
 
     ctx.drawImage(videoElement, 0, 0)
 
     return canvas.toDataURL('image/jpeg')
   } catch (error) {
     console.error('Error capturing from webcam:', error)
-    return null
+    throw error
   }
 }
 

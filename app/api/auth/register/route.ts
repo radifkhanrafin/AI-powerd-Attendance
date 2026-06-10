@@ -43,19 +43,25 @@ export async function POST(request: NextRequest) {
     });
 
     // Create role-specific profile
-    if (role === 'student') {
-      await StudentModel.create({
-        userId: user._id,
-        rollNumber: `STU-${Date.now()}`,
-        department: 'General',
-        semester: 1,
-      });
-    } else if (role === 'teacher') {
-      await TeacherModel.create({
-        userId: user._id,
-        employeeId: `EMP-${Date.now()}`,
-        department: 'General',
-      });
+    try {
+      if (role === 'student') {
+        await StudentModel.create({
+          userId: user._id,
+          rollNumber: `STU-${Date.now()}`,
+          department: 'General',
+          semester: 1,
+        });
+      } else if (role === 'teacher') {
+        await TeacherModel.create({
+          userId: user._id,
+          employeeId: `EMP-${Date.now()}`,
+          department: 'General',
+        });
+      }
+    } catch (profileError) {
+      // Roll back user creation to avoid orphaned records
+      await UserModel.findByIdAndDelete(user._id);
+      throw profileError;
     }
 
     return NextResponse.json(
