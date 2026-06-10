@@ -7,15 +7,15 @@ import { createTeacherSchema } from "@/lib/utils/validation";
 
 export async function GET(request: NextRequest) {
   try {
-    // const token = request.headers.get("authorization")?.split(" ")[1];
-    // if (!token) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
+    const token = request.headers.get("authorization")?.split(" ")[1];
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-    // const decoded = verifyAccessToken(token);
-    // if (!decoded || decoded.role !== "admin") {
-    //   return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    // }
+    const decoded = verifyAccessToken(token);
+    if (!decoded || decoded.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
 
     await connectDB();
     const teachers = await TeacherModel.find()
@@ -33,25 +33,29 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  console.log("Teacher Signup API hit");
-
   try {
+    const token = request.headers.get("authorization")?.split(" ")[1];
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const decoded = verifyAccessToken(token);
+    if (!decoded || decoded.role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
     const body = await request.json();
 
-    console.log("BODY:", body);
-
-    // ✅ Validate only frontend fields
-    // const validation = createTeacherSchema.safeParse(body);
-    // console.log("validation:", validation);
-    // if (!validation.success) {
-    //   return NextResponse.json(
-    //     {
-    //       error: "Invalid input",
-    //       details: validation.error.errors,
-    //     },
-    //     { status: 400 },
-    //   );
-    // }
+    const validation = createTeacherSchema.safeParse(body);
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          error: "Invalid input",
+          details: validation.error.errors,
+        },
+        { status: 400 },
+      );
+    }
 
     await connectDB();
 
@@ -97,7 +101,7 @@ export async function POST(request: NextRequest) {
       { status: 201 },
     );
   } catch (error) {
-    console.error("ERROR:", error);
+    console.error("Error creating teacher:", error);
 
     return NextResponse.json(
       { error: "Failed to create teacher" },
